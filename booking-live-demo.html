@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카페 온기 · 테이블 예약 데모</title>
+<style>
+:root{--primary:#8a5a3b;--accent:#c98a5a;--bg:#faf7f2;--text:#2b211c;--card:#fff;--muted:#7a6a61;--line:#eadfd4;--danger:#b3261e;--ok:#2e7d32}
+*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
+.notice{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#3a2a20;color:#fff;font-size:13px;padding:7px 12px}
+.notice button{background:none;border:0;color:#fff;min-width:44px;min-height:32px;font-size:16px}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 8px}
+.hero{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;border-radius:18px;padding:22px 18px;margin-bottom:14px}
+.hero .cat{font-size:13px;opacity:.9}.hero h1{margin:4px 0 6px;font-size:30px}.hero p{margin:3px 0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(60,40,20,.05)}
+.card h2{margin:0 0 12px;font-size:18px}.muted{color:var(--muted);font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;min-height:52px;min-width:72px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 9px;color:var(--text)}
+.chip b{display:block;font-size:15px}.chip span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.chip[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}.chip[aria-pressed="true"] span{color:#ffe9d6}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:58px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 13px;margin-bottom:9px;color:var(--text)}
+.slot .time{font-size:18px;font-weight:700}.slot .remain{font-size:14px;color:var(--muted)}.slot .remain.warn{color:var(--danger);font-weight:700}
+.slot .go{color:var(--primary);font-weight:700;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px;padding:10px 16px;background:var(--primary);color:#fff;font-weight:700}
+.btn.sub{background:#f1e5d8;color:var(--primary)}.btn.danger{background:#fbe9e7;color:var(--danger)}.btn.small{min-height:44px;padding:8px 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;background:#f1e5d8;color:var(--primary)}
+.badge.확정{background:#e3f2e4;color:var(--ok)}.badge.취소,.badge.노쇼{background:#fbe9e7;color:var(--danger)}
+.res{border-top:1px solid var(--line);padding:12px 0}.res:first-of-type{border-top:0}.res p{margin:3px 0;font-size:14px}
+.admin-slot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.admin-slot:first-of-type{border-top:0}.admin-slot select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:6px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.summary div{background:#f7efe6;border-radius:12px;padding:12px 4px}
+.summary b{display:block;font-size:20px}.summary span{font-size:12px;color:var(--muted)}
+details.log{border-top:1px solid var(--line);padding:10px 0}details.log:first-of-type{border-top:0}
+details.log summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-word;background:#f7efe6;border-radius:10px;padding:11px;font-size:13px;line-height:1.55;margin:8px 0}
+.tabs{position:fixed;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;padding:8px 12px;background:rgba(250,247,242,.96);border-top:1px solid var(--line);z-index:20}
+.tabs button{flex:1;max-width:300px;min-height:50px;border-radius:13px;border:1px solid var(--line);background:#fff;font-weight:700;color:var(--text)}
+.tabs button[aria-selected="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.footer{position:fixed;left:0;right:0;bottom:0;height:calc(30px + env(safe-area-inset-bottom));padding:6px 10px env(safe-area-inset-bottom);text-align:center;font-size:11px;color:#9a8a80;background:var(--bg);z-index:20}
+.sheet-back{position:fixed;inset:0;background:rgba(30,20,14,.45);z-index:30;display:none}.sheet-back.open{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 4px}.field{margin:13px 0}.field label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff;color:var(--text)}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:8px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#2b211c;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;z-index:50;display:none;max-width:92vw;text-align:center}
+.toast.show{display:block}.hidden{display:none!important}
+@media(max-width:380px){.hero h1{font-size:26px}.summary b{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="notice" id="noticeBar"><span>시연용 데모 · 실제 결제·예약 확정 아님</span><button id="noticeClose" aria-label="안내 닫기">×</button></div>
+
+<main class="wrap">
+  <!-- 손님 화면 -->
+  <section id="guestView">
+    <div class="hero">
+      <div class="cat" id="heroCat"></div>
+      <h1 id="heroName"></h1>
+      <p id="heroTagline"></p>
+      <p id="heroHours"></p>
+      <p id="heroNotice"></p>
+    </div>
+
+    <div class="card">
+      <h2>날짜 선택</h2>
+      <div class="chips" id="guestDates" role="group" aria-label="예약 날짜"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="slotTitle">시간 선택</h2>
+      <div id="slotList"></div>
+      <p class="muted">시간을 누르면 예약 신청 창이 열립니다. 잔여석은 신청 즉시 줄어듭니다.</p>
+      <button class="btn sub" id="simBtn" type="button">동시 신청 시뮬레이션</button>
+      <div id="simResult"></div>
+    </div>
+
+    <div class="card" id="myCard">
+      <h2>내 예약</h2>
+      <div id="myList"><p class="muted">아직 신청한 예약이 없습니다.</p></div>
+    </div>
+  </section>
+
+  <!-- 사장님 화면 -->
+  <section id="adminView" class="hidden">
+    <div class="hero">
+      <div class="cat">사장님 화면</div>
+      <h1 id="adminName"></h1>
+      <p>예약을 확정·취소하고 시간대를 마감하면 손님 화면에 바로 반영됩니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>날짜 선택</h2>
+      <div class="chips" id="adminDates" role="group" aria-label="관리 날짜"></div>
+      <div class="summary" id="adminSummary" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>시간대 관리</h2>
+      <div id="adminSlots"></div>
+    </div>
+
+    <div class="card">
+      <h2>예약 목록</h2>
+      <div id="adminList"></div>
+    </div>
+
+    <div class="card">
+      <h2>알림 로그</h2>
+      <p class="muted">이벤트가 생길 때 실제로 전송될 텔레그램 전문과 이메일 제목·본문을 그대로 보여 줍니다. 최신 20건까지 보관합니다.</p>
+      <div id="notifyLog"><p class="muted">아직 발생한 알림이 없습니다. 손님 화면에서 예약을 신청해 보세요.</p></div>
+    </div>
+
+    <div class="card">
+      <h2>데모 관리</h2>
+      <button class="btn danger" id="resetBtn" type="button">샘플 데이터 초기화</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="화면 전환">
+  <button id="tabGuest" role="tab" aria-selected="true" type="button">손님 예약</button>
+  <button id="tabAdmin" role="tab" aria-selected="false" type="button">사장님</button>
+</nav>
+<div class="footer" id="footer"></div>
+
+<div class="sheet-back" id="sheetBack">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="row"><h2 id="sheetTitle" class="grow">예약 신청</h2><button class="btn sub small" id="sheetClose" type="button">닫기</button></div>
+    <p class="muted" id="sheetWhen"></p>
+    <div class="field"><label for="fParty">인원</label><select id="fParty"></select></div>
+    <div class="field"><label for="fName">이름</label><input id="fName" autocomplete="name" placeholder="예: 김민수"></div>
+    <div class="field"><label for="fPhone">연락처</label><input id="fPhone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></div>
+    <div class="field"><label for="fReq">요청사항 (선택)</label><textarea id="fReq" rows="2" placeholder="예: 창가 자리 부탁드립니다"></textarea></div>
+    <p class="err" id="sheetErr"></p>
+    <button class="btn" id="submitBtn" type="button" style="width:100%">예약 신청</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ===== CONFIG: 상호·색·영업시간·정원은 여기서 바꿉니다 ===== */
+const CONFIG = {
+  businessName: "카페 온기",
+  category: "카페 · 테이블 예약",
+  tagline: "조용한 창가 자리에서, 천천히 머무는 시간.",
+  phone: "010-0000-0000",
+  hours: "매일 11:00~21:00 · 15시 브레이크",
+  notice: "예약 신청 후 매장 확인을 거쳐 확정됩니다.",
+  colors: { primary: "#8a5a3b", accent: "#c98a5a", bg: "#faf7f2", text: "#2b211c" },
+  openTime: "11:00", closeTime: "21:00", slotMinutes: 60,
+  closedSlots: ["15:00"],
+  daysToShow: 7,
+  seatsPerSlot: 8, maxParty: 6,
+  localStorageKey: "ongi-booking-v1",
+  backend: { mode: "local", url: "", adminKey: "" },
+  notify: { adminEmail: "owner@example.com" }
+};
+
+/* ===== 유틸 ===== */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const WEEK = ["일","월","화","수","목","금","토"];
+function dateKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function addDays(base, n){ const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+n); return d; }
+function parseKey(key){ const p = key.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function labelDate(key){ const d = parseKey(key); return (d.getMonth()+1)+"/"+d.getDate()+"("+WEEK[d.getDay()]+")"; }
+function slotTimes(){
+  const out = []; const [oh,om] = CONFIG.openTime.split(":").map(Number);
+  const [ch,cm] = CONFIG.closeTime.split(":").map(Number);
+  let cur = oh*60+om; const end = ch*60+cm;
+  while(cur < end){ out.push(pad(Math.floor(cur/60))+":"+pad(cur%60)); cur += CONFIG.slotMinutes; }
+  return out;
+}
+function maskName(name){
+  const s = String(name||"").trim();
+  if(s.length <= 1) return s || "-";
+  if(s.length === 2) return s[0]+"*";
+  return s[0]+"*"+s[s.length-1];
+}
+function maskPhone(phone){
+  const d = String(phone||"").replace(/\D/g,"");
+  if(d.length < 7) return "010-****-****";
+  return d.slice(0,3)+"-****-"+d.slice(-4);
+}
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(text != null) n.textContent = text;
+  return n;
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+
+/* ===== 로컬 저장소 / 시드 ===== */
+const LOG_KEY = CONFIG.localStorageKey + "-notify-log";
+const MY_KEY = CONFIG.localStorageKey + "-my-ids";
+const MY_PHONE_KEY = CONFIG.localStorageKey + "-my-phones";
+function seedState(){
+  const today = new Date();
+  const d0 = dateKey(today), d1 = dateKey(addDays(today,1)), d2 = dateKey(addDays(today,2));
+  const mk = (id,date,time,party,name,phone,req,status)=>({id,date,time,party,name,phone,request:req,status,createdAt:Date.now()});
+  return {
+    reservations: [
+      mk("온기-"+d0.slice(5).replace("-","")+"-1200-1", d0, "12:00", 3, "김민수", "010-0000-5678", "창가 자리 부탁드립니다", "확정"),
+      mk("온기-"+d0.slice(5).replace("-","")+"-1300-1", d0, "13:00", 2, "이서연", "010-0000-6789", "", "신청"),
+      mk("온기-"+d0.slice(5).replace("-","")+"-1400-1", d0, "14:00", 6, "박준호", "010-0000-7890", "유아 의자 1개", "신청"),
+      mk("온기-"+d1.slice(5).replace("-","")+"-1200-1", d1, "12:00", 4, "최지우", "010-0000-8901", "", "확정"),
+      mk("온기-"+d1.slice(5).replace("-","")+"-1800-1", d1, "18:00", 2, "정하늘", "010-0000-9012", "조용한 자리", "신청"),
+      mk("온기-"+d2.slice(5).replace("-","")+"-1900-1", d2, "19:00", 5, "한도윤", "010-0000-0123", "", "신청")
+    ],
+    slotLocks: {},
+    seededAt: Date.now()
+  };
+}
+function readState(){
+  try{
+    const raw = localStorage.getItem(CONFIG.localStorageKey);
+    if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.reservations)) return s; }
+  }catch(e){/* 손상 시 시드로 복구 */}
+  const s = seedState(); writeState(s); return s;
+}
+function writeState(s){ localStorage.setItem(CONFIG.localStorageKey, JSON.stringify(s)); }
+function lockOf(state, date, time){
+  const key = date+"|"+time;
+  if(Object.prototype.hasOwnProperty.call(state.slotLocks, key)) return state.slotLocks[key];
+  if(CONFIG.closedSlots.includes(time)) return { closed:true, reason:"브레이크" };
+  return { closed:false, reason:"" };
+}
+function usedSeats(state, date, time){
+  return state.reservations
+    .filter(r => r.date===date && r.time===time && (r.status==="신청" || r.status==="확정"))
+    .reduce((sum,r)=>sum+Number(r.party||0), 0);
+}
+function remainingSeats(state, date, time){ return CONFIG.seatsPerSlot - usedSeats(state, date, time); }
+function nextSeq(state, date, time){
+  const prefix = "온기-"+date.slice(5).replace("-","")+"-"+time.replace(":","")+"-";
+  return state.reservations.filter(r=>r.id.startsWith(prefix)).length + 1;
+}
+
+/* 예약 단일 통로: 저장 직전에 최신 상태를 다시 읽고 검사한 뒤에만 저장한다.
+   로컬 모드는 이 함수 안의 재검사+저장이 임계 구역 역할을 하고,
+   gas 모드에서는 서버 LockService가 같은 역할을 한다. */
+function commitReservation(payload){
+  const state = readState();
+  const lock = lockOf(state, payload.date, payload.time);
+  if(lock.closed) return { ok:false, error:"LOCKED", message:"마감된 시간대입니다" };
+  const phoneDigits = String(payload.phone||"").replace(/\D/g,"");
+  const dup = state.reservations.some(r =>
+    r.date===payload.date && r.time===payload.time &&
+    (r.status==="신청" || r.status==="확정") &&
+    String(r.phone||"").replace(/\D/g,"") === phoneDigits);
+  if(dup) return { ok:false, error:"DUPLICATE", message:"이미 같은 시간에 신청한 예약이 있습니다" };
+  if(Number(payload.party) > remainingSeats(state, payload.date, payload.time))
+    return { ok:false, error:"FULL", message:"방금 잔여석이 마감되었습니다" };
+  const reservation = {
+    id: "온기-"+payload.date.slice(5).replace("-","")+"-"+payload.time.replace(":","")+"-"+nextSeq(state, payload.date, payload.time),
+    date: payload.date, time: payload.time, party: Number(payload.party),
+    name: payload.name, phone: payload.phone, request: payload.request||"",
+    status: "신청", createdAt: Date.now()
+  };
+  state.reservations.push(reservation);
+  writeState(state);
+  return { ok:true, data:{ reservation } };
+}
+
+/* ===== Api 어댑터: 화면 코드는 Api만 쓴다 ===== */
+const localApi = {
+  async ping(){ return { ok:true, data:{ mode:"local" } }; },
+  async getDay(date){
+    const state = readState();
+    return { ok:true, data:{
+      date,
+      reservations: state.reservations.filter(r=>r.date===date),
+      slotLocks: state.slotLocks
+    }};
+  },
+  async reserve(payload){ return commitReservation(payload); },
+  async setStatus(id, status){
+    const state = readState();
+    const r = state.reservations.find(x=>x.id===id);
+    if(!r) return { ok:false, error:"NOT_FOUND", message:"예약을 찾을 수 없습니다" };
+    r.status = status; r.updatedAt = Date.now(); writeState(state);
+    return { ok:true, data:{ reservation:r } };
+  },
+  async setSlotLock(date, time, closed, reason){
+    const state = readState();
+    state.slotLocks[date+"|"+time] = { closed: !!closed, reason: reason||"" };
+    writeState(state);
+    return { ok:true, data:{ date, time, closed:!!closed, reason:reason||"" } };
+  },
+  async reset(){
+    writeState(seedState());
+    localStorage.removeItem(MY_KEY);
+    return { ok:true, data:{} };
+  }
+};
+
+/* gasApi: 외부 요청은 이 함수 한 곳에서만 일어난다. */
+async function gasCall(action, payload, useGet){
+  try{
+    const q = new URLSearchParams(Object.assign({ action }, payload||{}));
+    const url = useGet ? CONFIG.backend.url + "?" + q.toString() : CONFIG.backend.url;
+    const options = useGet ? undefined : {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ action, adminKey: CONFIG.backend.adminKey }, payload||{}))
+    };
+    const res = await fetch(url, options);
+    return await res.json();
+  }catch(e){
+    return { ok:false, error:"NETWORK", message:"연결 실패 · 잠시 후 다시 시도해 주세요" };
+  }
+}
+const gasApi = {
+  ping(){ return gasCall("ping", {}, true); },
+  getDay(date){ return gasCall("day", { date }, true); },
+  reserve(payload){ return gasCall("reserve", payload, false); },
+  setStatus(id, status, phone){ return gasCall("status", { id, status, phone: phone||"" }, false); },
+  setSlotLock(date, time, closed, reason){ return gasCall("slotLock", { date, time, closed, reason }, false); },
+  reset(){ return Promise.resolve({ ok:false, error:"UNSUPPORTED", message:"연결 모드에서는 샘플 초기화를 지원하지 않습니다" }); }
+};
+const Api = (CONFIG.backend.mode === "gas") ? gasApi : localApi;
+
+/* ===== 알림 로그 ===== */
+function readLog(){
+  try{ return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); }catch(e){ return []; }
+}
+function addLog(kind, telegram, emailSubject, emailBody){
+  const log = readLog();
+  log.unshift({ kind, telegram, emailSubject, emailBody, at: Date.now() });
+  localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0,20)));
+  renderLog();
+}
+function notifyReservation(kindLabel, r){
+  const when = labelDate(r.date)+" "+r.time;
+  const telegram = [
+    "["+CONFIG.businessName+"] "+kindLabel,
+    when+" · "+r.party+"인",
+    "예약번호 "+r.id,
+    "연락처 "+maskPhone(r.phone),
+    "요청사항: "+(r.request || "없음")
+  ].join("\n");
+  const subject = "["+CONFIG.businessName+"] "+kindLabel+" · "+r.date.slice(5).replace("-","/")+" "+r.time+" · "+r.party+"인";
+  const body = telegram + "\n\n이름 "+maskName(r.name)+"\n상태 "+r.status+"\n사장님 확인 후 확정해 주세요.";
+  addLog(kindLabel, telegram, subject, body);
+}
+function renderLog(){
+  const box = $("notifyLog"); box.textContent = "";
+  const log = readLog();
+  if(!log.length){ box.appendChild(el("p","muted","아직 발생한 알림이 없습니다. 손님 화면에서 예약을 신청해 보세요.")); return; }
+  log.forEach(item=>{
+    const d = el("details","log");
+    const s = el("summary", null, item.kind+" · "+new Date(item.at).toLocaleTimeString("ko-KR"));
+    d.appendChild(s);
+    d.appendChild(el("p","muted","텔레그램 메시지 전문"));
+    d.appendChild(el("pre", null, item.telegram));
+    d.appendChild(el("p","muted","이메일 제목"));
+    d.appendChild(el("pre", null, item.emailSubject));
+    d.appendChild(el("p","muted","이메일 본문"));
+    d.appendChild(el("pre", null, item.emailBody));
+    box.appendChild(d);
+  });
+}
+
+/* ===== 화면 상태 ===== */
+const DAYS = Array.from({length: CONFIG.daysToShow}, (_,i)=>dateKey(addDays(new Date(), i)));
+let guestDate = DAYS[0], adminDate = DAYS[0];
+let dayCache = {};   // date -> { reservations, slotLocks }
+let dayError = false; // 연결 모드에서 서버 응답을 못 받은 상태(로컬 데이터로 대체하지 않는다)
+let sheetSlot = null;
+
+function stateLike(date){
+  const d = dayCache[date] || { reservations:[], slotLocks:{} };
+  return { reservations:d.reservations, slotLocks:d.slotLocks };
+}
+async function refresh(){
+  dayError = false;
+  for(const date of DAYS){
+    const res = await Api.getDay(date);
+    if(res.ok) dayCache[date] = res.data;
+    else { dayError = true; toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요"); break; }
+  }
+  renderAll();
+}
+function renderAll(){ renderGuest(); renderAdmin(); renderLog(); }
+
+function renderDateChips(boxId, selected, onPick){
+  const box = $(boxId); box.textContent = "";
+  DAYS.forEach(date=>{
+    const st = stateLike(date);
+    let remain = 0;
+    slotTimes().forEach(t=>{ if(!lockOf(st,date,t).closed) remain += Math.max(0, remainingSeats(st,date,t)); });
+    const b = el("button","chip"); b.type = "button";
+    b.setAttribute("aria-pressed", String(date===selected));
+    b.appendChild(el("b", null, labelDate(date)));
+    b.appendChild(el("span", null, "잔여 "+remain+"석"));
+    b.addEventListener("click", ()=>onPick(date));
+    box.appendChild(b);
+  });
+}
+
+function renderGuest(){
+  renderDateChips("guestDates", guestDate, d=>{ guestDate = d; renderGuest(); });
+  $("slotTitle").textContent = labelDate(guestDate)+" 시간 선택";
+  const list = $("slotList"); list.textContent = "";
+  if(dayError){
+    list.appendChild(el("p","err","예약 정보를 불러오지 못했습니다. 잔여석을 확인할 수 없어 신청도 잠시 막아 둡니다."));
+    const retry = el("button","btn sub","다시 시도"); retry.type = "button";
+    retry.addEventListener("click", ()=>refresh());
+    list.appendChild(retry);
+    renderMy();
+    return;
+  }
+  const st = stateLike(guestDate);
+  slotTimes().forEach(time=>{
+    const lock = lockOf(st, guestDate, time);
+    const remain = remainingSeats(st, guestDate, time);
+    const b = el("button","slot"); b.type = "button";
+    const left = el("span");
+    left.appendChild(el("span","time",time));
+    b.appendChild(left);
+    if(lock.closed){
+      const reason = lock.reason || "마감";
+      b.appendChild(el("span","remain", reason === "브레이크" ? "휴무 · 브레이크" : reason));
+      b.disabled = true;
+    }else if(remain <= 0){
+      b.appendChild(el("span","remain warn","마감"));
+      b.disabled = true;
+    }else{
+      const warn = remain <= 2;
+      b.appendChild(el("span","remain"+(warn?" warn":""),
+        "잔여 "+remain+"/"+CONFIG.seatsPerSlot+"석"+(warn ? " · 거의 마감" : "")));
+      b.appendChild(el("span","go","예약하기"));
+      b.addEventListener("click", ()=>openSheet(guestDate, time, remain));
+    }
+    list.appendChild(b);
+  });
+  renderMy();
+}
+
+function myIds(){ try{ return JSON.parse(localStorage.getItem(MY_KEY)||"[]"); }catch(e){ return []; } }
+/* 서버(연결 모드)는 연락처를 마스킹해 내려주므로, 내 예약 취소에 쓸 원래 번호를 이 기기에만 둔다. */
+function myPhones(){ try{ return JSON.parse(localStorage.getItem(MY_PHONE_KEY)||"{}"); }catch(e){ return {}; } }
+function rememberPhone(id, phone){
+  const m = myPhones(); m[id] = phone;
+  try{ localStorage.setItem(MY_PHONE_KEY, JSON.stringify(m)); }catch(e){/* 저장 불가 시 무시 */}
+}
+function renderMy(){
+  const box = $("myList"); box.textContent = "";
+  const ids = myIds();
+  const mine = [];
+  DAYS.forEach(d=>(dayCache[d]?.reservations||[]).forEach(r=>{ if(ids.includes(r.id)) mine.push(r); }));
+  const active = mine.filter(r=>r.status==="신청"||r.status==="확정");
+  if(!active.length){ box.appendChild(el("p","muted","아직 신청한 예약이 없습니다.")); return; }
+  active.forEach(r=>{
+    const div = el("div","res");
+    div.appendChild(el("p", null, r.id+" · "+labelDate(r.date)+" "+r.time+" · "+r.party+"인"));
+    const p = el("p","muted","신청 접수 · 매장 확인 후 확정 · 상태 ");
+    p.appendChild(el("span","badge "+r.status, r.status));
+    div.appendChild(p);
+    const btn = el("button","btn danger small","예약 취소"); btn.type = "button";
+    btn.addEventListener("click", async ()=>{
+      const res = await Api.setStatus(r.id, "취소", myPhones()[r.id] || r.phone);
+      if(res.ok){ notifyReservation("예약 취소", Object.assign({}, r, {status:"취소"})); toast("취소되었습니다. 좌석이 복구되었습니다."); await refresh(); }
+      else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
+    });
+    div.appendChild(btn);
+    box.appendChild(div);
+  });
+}
+
+function renderAdmin(){
+  renderDateChips("adminDates", adminDate, d=>{ adminDate = d; renderAdmin(); });
+  if(dayError){
+    $("adminSummary").textContent = "";
+    const boxE = $("adminSlots"); boxE.textContent = "";
+    boxE.appendChild(el("p","err","예약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+    const retryA = el("button","btn sub","다시 시도"); retryA.type = "button";
+    retryA.addEventListener("click", ()=>refresh());
+    boxE.appendChild(retryA);
+    $("adminList").textContent = "";
+    return;
+  }
+  const st = stateLike(adminDate);
+  const list = (dayCache[adminDate]?.reservations||[]).slice()
+    .sort((a,b)=>a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
+  const active = list.filter(r=>r.status==="신청"||r.status==="확정");
+  let remainTotal = 0;
+  slotTimes().forEach(t=>{ if(!lockOf(st,adminDate,t).closed) remainTotal += Math.max(0, remainingSeats(st,adminDate,t)); });
+  const sum = $("adminSummary"); sum.textContent = "";
+  [["예약 "+active.length+"건","유효 예약"],["확정 "+list.filter(r=>r.status==="확정").length+"건","확정"],
+   ["잔여 "+remainTotal+"석","잔여석 합계"]].forEach(([v,k])=>{
+    const d = el("div"); d.appendChild(el("b",null,v)); d.appendChild(el("span",null,k)); sum.appendChild(d);
+  });
+
+  const slots = $("adminSlots"); slots.textContent = "";
+  slotTimes().forEach(time=>{
+    const lock = lockOf(st, adminDate, time);
+    const used = usedSeats(st, adminDate, time);
+    const row = el("div","admin-slot");
+    const info = el("span","grow", time+" · 예약 "+used+"석 · 잔여 "+(CONFIG.seatsPerSlot-used)+"/"+CONFIG.seatsPerSlot+
+      (lock.closed ? " · 잠금 ("+(lock.reason||"마감")+")" : ""));
+    row.appendChild(info);
+    const sel = el("select"); sel.setAttribute("aria-label", time+" 잠금 사유");
+    ["마감","휴무","단체"].forEach(reason=>{
+      const o = el("option", null, reason); o.value = reason; sel.appendChild(o);
+    });
+    if(lock.reason && ["마감","휴무","단체"].includes(lock.reason)) sel.value = lock.reason;
+    row.appendChild(sel);
+    const btn = el("button","btn sub small", lock.closed ? "잠금 해제" : "마감 잠금"); btn.type = "button";
+    btn.addEventListener("click", async ()=>{
+      const res = await Api.setSlotLock(adminDate, time, !lock.closed, sel.value);
+      if(res.ok){
+        const label = lock.closed ? "마감 잠금 해제" : "마감 잠금";
+        addLog(label,
+          "["+CONFIG.businessName+"] "+label+"\n"+labelDate(adminDate)+" "+time+" · 사유 "+sel.value,
+          "["+CONFIG.businessName+"] "+label+" · "+adminDate.slice(5).replace("-","/")+" "+time,
+          labelDate(adminDate)+" "+time+" 시간대가 "+(lock.closed?"다시 열렸습니다.":"잠겼습니다. 사유: "+sel.value));
+        toast(lock.closed ? "잠금을 해제했습니다." : "마감 잠금했습니다. 손님 화면에 바로 반영됩니다.");
+        await refresh();
+      }else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
+    });
+    row.appendChild(btn);
+    slots.appendChild(row);
+  });
+
+  const box = $("adminList"); box.textContent = "";
+  if(!list.length) box.appendChild(el("p","muted","이 날짜에는 예약이 없습니다."));
+  list.forEach(r=>{
+    const div = el("div","res");
+    const head = el("p");
+    head.appendChild(el("b", null, r.time+" · "+r.party+"인 · "+maskName(r.name)+" "));
+    head.appendChild(el("span","badge "+r.status, r.status));
+    div.appendChild(head);
+    div.appendChild(el("p","muted", r.id+" · "+maskPhone(r.phone)+(r.request ? " · 요청: "+r.request : "")));
+    const row = el("div","row");
+    [["확정","확정"],["취소","예약 취소"],["노쇼","노쇼 처리"]].forEach(([status,label])=>{
+      const btn = el("button","btn small"+(status==="확정"?"":" danger"), status); btn.type = "button";
+      btn.disabled = (r.status === status) || r.status==="취소" || r.status==="노쇼";
+      btn.addEventListener("click", async ()=>{
+        const res = await Api.setStatus(r.id, status, r.phone);
+        if(res.ok){
+          notifyReservation(label, Object.assign({}, r, {status}));
+          toast(status==="확정" ? "확정했습니다." : status+" 처리했습니다. 좌석이 복구되었습니다.");
+          await refresh();
+        }else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
+      });
+      row.appendChild(btn);
+    });
+    div.appendChild(row);
+    box.appendChild(div);
+  });
+}
+
+/* ===== 예약 시트 ===== */
+function openSheet(date, time, remain){
+  sheetSlot = { date, time, remain };
+  $("sheetWhen").textContent = labelDate(date)+" "+time+" · 잔여 "+remain+"석 · "+CONFIG.notice;
+  $("sheetErr").textContent = "";
+  const sel = $("fParty"); sel.textContent = "";
+  for(let i=1;i<=CONFIG.maxParty;i++){
+    const o = el("option", null, i+"명"); o.value = String(i); sel.appendChild(o);
+  }
+  sel.value = "2";
+  $("sheetBack").classList.add("open");
+}
+function closeSheet(){ $("sheetBack").classList.remove("open"); sheetSlot = null; }
+$("sheetClose").addEventListener("click", closeSheet);
+$("sheetBack").addEventListener("click", e=>{ if(e.target === $("sheetBack")) closeSheet(); });
+
+$("submitBtn").addEventListener("click", async ()=>{
+  if(!sheetSlot) return;
+  const party = Number($("fParty").value);
+  const name = $("fName").value.trim();
+  const phone = $("fPhone").value.trim();
+  const digits = phone.replace(/\D/g,"");
+  const err = $("sheetErr");
+  if(name.length < 2){ err.textContent = "이름을 2자 이상 입력해 주세요."; return; }
+  if(digits.length < 10 || digits.length > 11){ err.textContent = "연락처 숫자 10~11자리를 입력해 주세요."; return; }
+  if(party > sheetSlot.remain){ err.textContent = "인원이 남은 좌석보다 많습니다. 잔여 "+sheetSlot.remain+"석입니다."; return; }
+  err.textContent = "";
+  const res = await Api.reserve({ date:sheetSlot.date, time:sheetSlot.time, party, name, phone, request:$("fReq").value.trim() });
+  if(res.ok){
+    const r = res.data.reservation;
+    const ids = myIds(); ids.push(r.id); localStorage.setItem(MY_KEY, JSON.stringify(ids));
+    rememberPhone(r.id, phone);
+    notifyReservation("새 예약 신청", r);
+    closeSheet();
+    toast("예약번호 "+r.id+" · 신청 접수 · 매장 확인 후 확정");
+    await refresh();
+  }else{
+    err.textContent = res.message || "연결 실패 · 잠시 후 다시 시도해 주세요";
+    await refresh();
+  }
+});
+
+/* ===== 동시 신청 시뮬레이션 ===== */
+$("simBtn").addEventListener("click", async ()=>{
+  const box = $("simResult"); box.textContent = "";
+  if(CONFIG.backend.mode !== "local"){
+    box.appendChild(el("p","muted","연결 모드에서는 두 기기에서 같은 시간대를 동시에 신청해 확인해 주세요. 서버 잠금이 한 건만 통과시킵니다."));
+    return;
+  }
+  // 잔여 1석인 시간대를 찾고, 없으면 채움 예약으로 1석만 남긴 뒤 두 건을 동시에 신청한다.
+  let target = null;
+  for(const date of DAYS){
+    const st = stateLike(date);
+    for(const time of slotTimes()){
+      if(lockOf(st,date,time).closed) continue;
+      const remain = remainingSeats(st,date,time);
+      if(remain >= 1){ target = { date, time, remain }; break; }
+    }
+    if(target) break;
+  }
+  if(!target){ box.appendChild(el("p","err","신청 가능한 시간대가 없습니다. 샘플 초기화를 해 주세요.")); return; }
+  if(target.remain > 1){
+    const filler = await Api.reserve({ date:target.date, time:target.time, party:target.remain-1,
+      name:"시뮬레이션", phone:"010-0000-1111", request:"동시 신청 시연용 채움 예약" });
+    if(!filler.ok){ box.appendChild(el("p","err",filler.message)); await refresh(); return; }
+  }
+  const stamp = String(Date.now()).slice(-4);
+  const attempts = [
+    { date:target.date, time:target.time, party:1, name:"동시갑", phone:"010-1111-"+stamp, request:"동시 신청 시뮬레이션 A" },
+    { date:target.date, time:target.time, party:1, name:"동시을", phone:"010-2222-"+stamp, request:"동시 신청 시뮬레이션 B" }
+  ];
+  const results = await Promise.all(attempts.map(p=>Api.reserve(p)));
+  await refresh();
+  const head = el("p", null, labelDate(target.date)+" "+target.time+" 잔여 1석에 두 건을 동시에 신청한 결과입니다.");
+  box.appendChild(head);
+  results.forEach((res,i)=>{
+    if(res.ok){
+      box.appendChild(el("p", null, (i===0?"A":"B")+" 신청 성공 · 예약번호 "+res.data.reservation.id));
+      notifyReservation("새 예약 신청", res.data.reservation);
+    }else{
+      box.appendChild(el("p","err", (i===0?"A":"B")+" 신청 거부 · "+res.message));
+      addLog("동시성 거부",
+        "["+CONFIG.businessName+"] 동시 신청 거부\n"+labelDate(target.date)+" "+target.time+" · 잔여석 부족으로 1건 거부",
+        "["+CONFIG.businessName+"] 동시 신청 거부 · "+target.date.slice(5).replace("-","/")+" "+target.time,
+        "같은 시간대에 두 건이 동시에 들어와 한 건만 접수되고, 다른 한 건은 잔여석 부족으로 거부되었습니다.");
+    }
+  });
+});
+
+/* ===== 탭 / 초기화 / 기타 ===== */
+function showTab(admin){
+  $("guestView").classList.toggle("hidden", admin);
+  $("adminView").classList.toggle("hidden", !admin);
+  $("tabGuest").setAttribute("aria-selected", String(!admin));
+  $("tabAdmin").setAttribute("aria-selected", String(admin));
+}
+function tabFromLocation(){
+  const q = new URLSearchParams(location.search);
+  if(q.get("admin") === "1" || location.hash === "#admin") showTab(true);
+  else if(location.hash === "#guest") showTab(false);
+}
+$("tabGuest").addEventListener("click", ()=>{ showTab(false); history.replaceState(null,"","#guest"); });
+$("tabAdmin").addEventListener("click", ()=>{ showTab(true); history.replaceState(null,"","#admin"); });
+window.addEventListener("hashchange", tabFromLocation);
+$("noticeClose").addEventListener("click", ()=>$("noticeBar").remove());
+$("resetBtn").addEventListener("click", async ()=>{
+  if(!confirm("샘플 데이터로 초기화할까요? 현재 예약과 잠금이 사라집니다.")) return;
+  const res = await Api.reset();
+  if(res.ok){
+    localStorage.removeItem(LOG_KEY);
+    localStorage.removeItem(MY_PHONE_KEY);
+    toast("샘플 데이터로 초기화했습니다.");
+    await refresh();
+  }else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
+});
+window.addEventListener("storage", e=>{
+  if(e.key === CONFIG.localStorageKey || e.key === LOG_KEY) refresh();
+});
+
+/* ===== 초기화 ===== */
+(function init(){
+  const root = document.documentElement.style;
+  root.setProperty("--primary", CONFIG.colors.primary);
+  root.setProperty("--accent", CONFIG.colors.accent);
+  root.setProperty("--bg", CONFIG.colors.bg);
+  root.setProperty("--text", CONFIG.colors.text);
+  document.title = CONFIG.businessName+" · 테이블 예약 데모";
+  $("heroCat").textContent = CONFIG.category;
+  $("heroName").textContent = CONFIG.businessName;
+  $("heroTagline").textContent = CONFIG.tagline;
+  $("heroHours").textContent = CONFIG.hours+" · 문의 "+CONFIG.phone;
+  $("heroNotice").textContent = CONFIG.notice;
+  $("adminName").textContent = CONFIG.businessName;
+  $("footer").textContent = CONFIG.businessName+" (가상 매장) · Builder Studio Lab 실동작 데모 · "+
+    (CONFIG.backend.mode === "gas" ? "Apps Script 연결됨" : "로컬 시뮬레이션");
+  tabFromLocation();
+  refresh();
+})();
+</script>
+</body>
+</html>
