@@ -131,7 +131,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#f7efe6;border-radius:
     <p class="muted" id="sheetWhen"></p>
     <div class="field"><label for="fParty">인원</label><select id="fParty"></select></div>
     <div class="field"><label for="fName">이름</label><input id="fName" autocomplete="name" placeholder="예: 김민수"></div>
-    <div class="field"><label for="fPhone">연락처</label><input id="fPhone" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678"></div>
+    <div class="field"><label for="fPhone">연락처</label><input id="fPhone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></div>
     <div class="field"><label for="fReq">요청사항 (선택)</label><textarea id="fReq" rows="2" placeholder="예: 창가 자리 부탁드립니다"></textarea></div>
     <p class="err" id="sheetErr"></p>
     <button class="btn" id="submitBtn" type="button" style="width:100%">예약 신청</button>
@@ -207,12 +207,12 @@ function seedState(){
   const mk = (id,date,time,party,name,phone,req,status)=>({id,date,time,party,name,phone,request:req,status,createdAt:Date.now()});
   return {
     reservations: [
-      mk("온기-"+d0.slice(5).replace("-","")+"-1200-1", d0, "12:00", 3, "김민수", "010-1234-5678", "창가 자리 부탁드립니다", "확정"),
-      mk("온기-"+d0.slice(5).replace("-","")+"-1300-1", d0, "13:00", 2, "이서연", "010-2345-6789", "", "신청"),
-      mk("온기-"+d0.slice(5).replace("-","")+"-1400-1", d0, "14:00", 6, "박준호", "010-3456-7890", "유아 의자 1개", "신청"),
-      mk("온기-"+d1.slice(5).replace("-","")+"-1200-1", d1, "12:00", 4, "최지우", "010-4567-8901", "", "확정"),
-      mk("온기-"+d1.slice(5).replace("-","")+"-1800-1", d1, "18:00", 2, "정하늘", "010-5678-9012", "조용한 자리", "신청"),
-      mk("온기-"+d2.slice(5).replace("-","")+"-1900-1", d2, "19:00", 5, "한도윤", "010-6789-0123", "", "신청")
+      mk("온기-"+d0.slice(5).replace("-","")+"-1200-1", d0, "12:00", 3, "김민수", "010-0000-5678", "창가 자리 부탁드립니다", "확정"),
+      mk("온기-"+d0.slice(5).replace("-","")+"-1300-1", d0, "13:00", 2, "이서연", "010-0000-6789", "", "신청"),
+      mk("온기-"+d0.slice(5).replace("-","")+"-1400-1", d0, "14:00", 6, "박준호", "010-0000-7890", "유아 의자 1개", "신청"),
+      mk("온기-"+d1.slice(5).replace("-","")+"-1200-1", d1, "12:00", 4, "최지우", "010-0000-8901", "", "확정"),
+      mk("온기-"+d1.slice(5).replace("-","")+"-1800-1", d1, "18:00", 2, "정하늘", "010-0000-9012", "조용한 자리", "신청"),
+      mk("온기-"+d2.slice(5).replace("-","")+"-1900-1", d2, "19:00", 5, "한도윤", "010-0000-0123", "", "신청")
     ],
     slotLocks: {},
     seededAt: Date.now()
