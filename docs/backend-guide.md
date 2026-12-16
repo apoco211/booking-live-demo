@@ -217,10 +217,12 @@ function sendTelegram(text) {
   const chatId = prop(PROP.TELEGRAM_CHAT_ID);
   if (!token || !chatId) return;
   try {
+    // parse_mode HTML에서는 <, >, &가 태그로 해석되므로 손님 입력값을 먼저 이스케이프한다.
+    const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
       method: 'post',
       contentType: 'application/json',
-      payload: JSON.stringify({ chat_id: chatId, text: text, parse_mode: 'HTML' }),
+      payload: JSON.stringify({ chat_id: chatId, text: safe, parse_mode: 'HTML' }),
       muteHttpExceptions: true
     });
   } catch (e) {
@@ -430,30 +432,37 @@ function handleSlotLock(body) {
 
 ## 6. 무료 한도
 
-아래 수치는 계정 종류(개인 Gmail / Google Workspace)에 따라 다르고 정책이 바뀔 수 있습니다.
-**확인하지 못한 값은 "공식 문서 확인 필요"로 표시**했으니, 납품 전에 Google 공식
-Apps Script 할당량 문서에서 현재 값을 한 번 확인하세요.
+아래 수치는 Google 공식 문서 「Quotas for Google Services」를 **2026-12-17에 직접 확인한 값**입니다
+(https://developers.google.com/apps-script/guides/services/quotas). 정책은 예고 없이 바뀔 수 있으니
+납품 전에 같은 문서에서 한 번 더 확인하세요. 값은 사용자 1명 기준이며 매일 초기화됩니다.
 
-| 항목 | 한도 | 비고 |
-| --- | --- | --- |
-| Apps Script 실행 시간(1회) | 공식 문서 확인 필요 | 예약 1건 처리는 보통 수 초 이내 |
-| Apps Script 하루 총 실행 시간 | 공식 문서 확인 필요 | 개인 계정과 Workspace가 다름 |
-| `UrlFetchApp` 호출 수/일 | 공식 문서 확인 필요 | 예약 1건당 텔레그램 1회 |
-| `MailApp` 발송/일 | 공식 문서 확인 필요 | 예약 1건당 사장님 메일 1통 |
-| 트리거 개수·실행 | 공식 문서 확인 필요 | 이 구조는 트리거를 쓰지 않음 |
-| 시트 셀 수 | 공식 문서 확인 필요 | 예약 행이 쌓이면 연 단위로 정리 |
+| 항목 | 개인 계정(gmail.com) | Google Workspace | 비고 |
+| --- | --- | --- | --- |
+| 스크립트 실행 시간 | 6분 / 1회 | 6분 / 1회 | 예약 1건 처리는 보통 수 초 |
+| `UrlFetchApp` 호출 | 20,000 / 일 | 100,000 / 일 | 예약 1건당 텔레그램 1회 |
+| `MailApp` 메일 수신자 | 100 / 일 | 1,500 / 일 | 예약 1건당 사장님 메일 1통 |
+| 트리거 총 실행 시간 | 90분 / 일 | 6시간 / 일 | 이 구조는 트리거를 쓰지 않음 |
+| 동시 실행 | 사용자당 30 | 사용자당 30 | 동시 예약 폭주에도 여유 |
+| `Properties` 읽기·쓰기 | 50,000 / 일 | 500,000 / 일 | 설정값 읽기 수준 |
 
 소규모 매장(하루 예약 30건 내외)에 충분한 이유:
 
 - 예약 1건이 만드는 호출은 시트 읽기·쓰기, 텔레그램 1회, 메일 1통이 전부입니다.
-  하루 30건이면 외부 호출 약 30회, 메일 약 30통 수준이라 일반적인 무료 한도보다
-  한참 아래입니다. (정확한 한도 수치는 위 표대로 공식 문서 확인 필요)
+  하루 30건이면 외부 호출 약 30회, 메일 약 30통으로 개인 계정 한도(20,000회·100통)에
+  크게 못 미칩니다. 메일 한도(100통)가 가장 먼저 닿는 값이므로, 하루 예약이 60건을
+  넘기 시작하면 손님 메일 발송은 끄고 사장님 알림만 남기거나 Workspace로 옮기는 것이 좋습니다.
 - 손님 화면 조회는 날짜별 GET이라 가볍고, 동시 접속이 몰려도 `LockService`가
   예약 쓰기만 줄 세우므로 정원 초과가 생기지 않습니다.
 - 한도에 가까워지는 신호는 알림 지연·실패 로그로 먼저 보이므로, 그때 Workspace 전환이나
   전용 서버 이전을 검토하면 됩니다.
 
 ## 7. 보안·개인정보
+
+**손님 취소 요청**: 손님 화면은 서버에서 마스킹된 연락처만 받으므로, 연결(gas) 모드에서는
+페이지가 예약 직전에 입력한 원래 번호를 그 기기 localStorage(`…-my-phones`)에만 보관해
+취소 요청에 함께 보냅니다. 번호가 일치할 때만 취소가 통과하고, 확정·노쇼는 `adminKey`가 있는
+사장님만 가능합니다. 손님이 기기를 바꾸면 내 예약 취소가 되지 않으니, 그때는 매장에 연락하는
+흐름으로 안내하세요.
 
 - **시트 공유**: 스프레드시트는 사장님 본인 계정만 볼 수 있게 둡니다. 링크 공유를 켜지 않습니다.
 - **`adminKey` 주의**: HTML 파일 안에 넣은 `adminKey`는 페이지를 여는 누구나 소스에서

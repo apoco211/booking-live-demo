@@ -200,6 +200,7 @@ function toast(msg){
 /* ===== 로컬 저장소 / 시드 ===== */
 const LOG_KEY = CONFIG.localStorageKey + "-notify-log";
 const MY_KEY = CONFIG.localStorageKey + "-my-ids";
+const MY_PHONE_KEY = CONFIG.localStorageKey + "-my-phones";
 function seedState(){
   const today = new Date();
   const d0 = dateKey(today), d1 = dateKey(addDays(today,1)), d2 = dateKey(addDays(today,2));
@@ -371,6 +372,7 @@ function renderLog(){
 const DAYS = Array.from({length: CONFIG.daysToShow}, (_,i)=>dateKey(addDays(new Date(), i)));
 let guestDate = DAYS[0], adminDate = DAYS[0];
 let dayCache = {};   // date -> { reservations, slotLocks }
+let dayError = false; // 연결 모드에서 서버 응답을 못 받은 상태(로컬 데이터로 대체하지 않는다)
 let sheetSlot = null;
 
 function stateLike(date){
@@ -378,10 +380,11 @@ function stateLike(date){
   return { reservations:d.reservations, slotLocks:d.slotLocks };
 }
 async function refresh(){
+  dayError = false;
   for(const date of DAYS){
     const res = await Api.getDay(date);
     if(res.ok) dayCache[date] = res.data;
-    else { toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요"); break; }
+    else { dayError = true; toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요"); break; }
   }
   renderAll();
 }
@@ -406,6 +409,14 @@ function renderGuest(){
   renderDateChips("guestDates", guestDate, d=>{ guestDate = d; renderGuest(); });
   $("slotTitle").textContent = labelDate(guestDate)+" 시간 선택";
   const list = $("slotList"); list.textContent = "";
+  if(dayError){
+    list.appendChild(el("p","err","예약 정보를 불러오지 못했습니다. 잔여석을 확인할 수 없어 신청도 잠시 막아 둡니다."));
+    const retry = el("button","btn sub","다시 시도"); retry.type = "button";
+    retry.addEventListener("click", ()=>refresh());
+    list.appendChild(retry);
+    renderMy();
+    return;
+  }
   const st = stateLike(guestDate);
   slotTimes().forEach(time=>{
     const lock = lockOf(st, guestDate, time);
@@ -415,7 +426,8 @@ function renderGuest(){
     left.appendChild(el("span","time",time));
     b.appendChild(left);
     if(lock.closed){
-      b.appendChild(el("span","remain","휴무"+(lock.reason ? " ("+lock.reason+")" : "")));
+      const reason = lock.reason || "마감";
+      b.appendChild(el("span","remain", reason === "브레이크" ? "휴무 · 브레이크" : reason));
       b.disabled = true;
     }else if(remain <= 0){
       b.appendChild(el("span","remain warn","마감"));
@@ -433,6 +445,12 @@ function renderGuest(){
 }
 
 function myIds(){ try{ return JSON.parse(localStorage.getItem(MY_KEY)||"[]"); }catch(e){ return []; } }
+/* 서버(연결 모드)는 연락처를 마스킹해 내려주므로, 내 예약 취소에 쓸 원래 번호를 이 기기에만 둔다. */
+function myPhones(){ try{ return JSON.parse(localStorage.getItem(MY_PHONE_KEY)||"{}"); }catch(e){ return {}; } }
+function rememberPhone(id, phone){
+  const m = myPhones(); m[id] = phone;
+  try{ localStorage.setItem(MY_PHONE_KEY, JSON.stringify(m)); }catch(e){/* 저장 불가 시 무시 */}
+}
 function renderMy(){
   const box = $("myList"); box.textContent = "";
   const ids = myIds();
@@ -448,7 +466,7 @@ function renderMy(){
     div.appendChild(p);
     const btn = el("button","btn danger small","예약 취소"); btn.type = "button";
     btn.addEventListener("click", async ()=>{
-      const res = await Api.setStatus(r.id, "취소", r.phone);
+      const res = await Api.setStatus(r.id, "취소", myPhones()[r.id] || r.phone);
       if(res.ok){ notifyReservation("예약 취소", Object.assign({}, r, {status:"취소"})); toast("취소되었습니다. 좌석이 복구되었습니다."); await refresh(); }
       else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
     });
@@ -459,6 +477,16 @@ function renderMy(){
 
 function renderAdmin(){
   renderDateChips("adminDates", adminDate, d=>{ adminDate = d; renderAdmin(); });
+  if(dayError){
+    $("adminSummary").textContent = "";
+    const boxE = $("adminSlots"); boxE.textContent = "";
+    boxE.appendChild(el("p","err","예약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+    const retryA = el("button","btn sub","다시 시도"); retryA.type = "button";
+    retryA.addEventListener("click", ()=>refresh());
+    boxE.appendChild(retryA);
+    $("adminList").textContent = "";
+    return;
+  }
   const st = stateLike(adminDate);
   const list = (dayCache[adminDate]?.reservations||[]).slice()
     .sort((a,b)=>a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
@@ -561,6 +589,7 @@ $("submitBtn").addEventListener("click", async ()=>{
   if(res.ok){
     const r = res.data.reservation;
     const ids = myIds(); ids.push(r.id); localStorage.setItem(MY_KEY, JSON.stringify(ids));
+    rememberPhone(r.id, phone);
     notifyReservation("새 예약 신청", r);
     closeSheet();
     toast("예약번호 "+r.id+" · 신청 접수 · 매장 확인 후 확정");
@@ -639,6 +668,7 @@ $("resetBtn").addEventListener("click", async ()=>{
   const res = await Api.reset();
   if(res.ok){
     localStorage.removeItem(LOG_KEY);
+    localStorage.removeItem(MY_PHONE_KEY);
     toast("샘플 데이터로 초기화했습니다.");
     await refresh();
   }else toast(res.message || "연결 실패 · 잠시 후 다시 시도해 주세요");
